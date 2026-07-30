@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadPilot AI | Client Acquisition CRM & WhatsApp AI System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        zinc: {
+                            850: '#151518',
+                            900: '#121215',
+                            950: '#09090b'
+                        }
+                    },
+                    fontFamily: {
+                        mono: ['JetBrains Mono', 'Menlo', 'monospace'],
+                        sans: ['Inter', '-apple-system', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans h-screen flex flex-col overflow-hidden antialiased selection:bg-zinc-800">
+
+    <!-- Top Navigation Header -->
+    <header class="h-13 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between px-4 z-20 shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="h-6 w-6 rounded bg-zinc-100 text-zinc-950 font-bold flex items-center justify-center text-xs tracking-tighter">LP</div>
+            <span class="font-semibold text-sm tracking-wide text-zinc-100">LeadPilot AI</span>
+            <span class="text-xs px-2 py-0.5 rounded border border-zinc-700 text-zinc-400 font-mono">v1.0.0</span>
+        </div>
+        <div class="flex items-center space-x-3 text-xs">
+            <button onclick="switchView('chat')" id="nav-chat" class="px-3 py-1.5 rounded bg-zinc-800 text-zinc-100 border border-zinc-700 font-medium">WhatsApp AI Chat</button>
+            <button onclick="switchView('crm')" id="nav-crm" class="px-3 py-1.5 rounded text-zinc-400 hover:text-zinc-200 border border-transparent font-medium">CRM Leads Table</button>
+            <button onclick="openWhatsAppSimulator()" class="px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 font-medium flex items-center gap-1.5">
+                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                WhatsApp Webhook Simulator
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN VIEW CONTAINER -->
+    <div id="view-chat" class="flex-1 flex overflow-hidden">
+        
+        <!-- LEFT SIDEBAR -->
+        <aside class="w-64 border-r border-zinc-800 bg-zinc-900 flex flex-col shrink-0 select-none">
+            <div class="p-3">
+                <button onclick="startNewChat()" class="w-full py-2 px-3 bg-zinc-800 hover:bg-zinc-750 border border-zinc-700 rounded text-xs font-medium text-zinc-200 flex items-center justify-between transition">
+                    <span>+ New Discovery / Chat</span>
+                    <span class="font-mono text-[10px] text-zinc-400">Ctrl+K</span>
+                </button>
+            </div>
+
+            <div class="px-3 py-1">
+                <input type="text" id="company-search-input" onkeyup="filterCompanyList()" placeholder="Search companies..." 
+                    class="w-full px-2.5 py-1.5 bg-zinc-950 border border-zinc-800 rounded text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 font-sans" />
+            </div>
+
+            <div class="flex-1 overflow-y-auto px-2 py-2 space-y-4">
+                <div>
+                    <div class="px-2 text-[10px] font-mono text-zinc-500 uppercase tracking-wider mb-1.5">Pinned Companies</div>
+                    <div id="pinned-companies-list" class="space-y-0.5">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+
+                <div>
+                    <div class="px-2 text-[10px] font-mono text-zinc-500 uppercase tracking-wider mb-1.5">Recent Conversations</div>
+                    <div id="recent-companies-list" class="space-y-0.5">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer Stats -->
+            <div class="p-3 border-t border-zinc-800 bg-zinc-950 text-xs text-zinc-400 space-y-1">
+                <div class="flex justify-between">
+                    <span>Total CRM Leads:</span>
+                    <span id="stat-total-leads" class="font-mono text-zinc-200">0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Average Lead Score:</span>
+                    <span id="stat-avg-score" class="font-mono text-zinc-200">0/100</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER PANEL: AI CHAT EXPERIENCE -->
+        <main class="flex-1 flex flex-col bg-zinc-950 relative overflow-hidden">
+            
+            <!-- Chat Header -->
+            <div class="h-11 border-b border-zinc-800 px-4 flex items-center justify-between text-xs text-zinc-400 bg-zinc-950">
+                <div class="flex items-center space-x-2">
+                    <span class="text-zinc-200 font-medium" id="chat-header-title">LeadPilot AI Workspace</span>
+                    <span class="text-zinc-600">/</span>
+                    <span id="chat-header-sub" class="text-zinc-400">Autonomous WhatsApp & Lead Generation Pipeline</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button onclick="triggerFollowupScan()" class="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded text-zinc-300">Run Follow-up Scanner</button>
+                </div>
+            </div>
+
+            <!-- Messages Area -->
+            <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-4 max-w-3xl w-full mx-auto">
+                <!-- Welcome Screen / Prompts -->
+                <div id="welcome-screen" class="my-12 text-center space-y-6">
+                    <div class="space-y-2">
+                        <h1 class="text-2xl font-bold tracking-tight text-zinc-100">LeadPilot AI</h1>
+                        <p class="text-xs text-zinc-400 max-w-md mx-auto">AI-Powered Client Acquisition CRM & WhatsApp Conversational System</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-left max-w-lg mx-auto">
+                        <button onclick="usePrompt('Find web development companies in Chennai')" class="p-3 bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 rounded text-xs text-zinc-300 space-y-1 transition">
+                            <div class="font-medium text-zinc-200">Find Web Dev Clients</div>
+                            <div class="text-[11px] text-zinc-500">Search web development leads in Chennai and ingest to CRM</div>
+                        </button>
+                        <button onclick="usePrompt('Search Shopify ecommerce businesses')" class="p-3 bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 rounded text-xs text-zinc-300 space-y-1 transition">
+                            <div class="font-medium text-zinc-200">Search Shopify Businesses</div>
+                            <div class="text-[11px] text-zinc-500">Discover e-commerce targets for SEO & Ads management</div>
+                        </button>
+                        <button onclick="usePrompt('Generate proposal for Apex Marketing')" class="p-3 bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 rounded text-xs text-zinc-300 space-y-1 transition">
+                            <div class="font-medium text-zinc-200">Generate Client Proposal</div>
+                            <div class="text-[11px] text-zinc-500">Draft customized service scope and proposal for Apex</div>
+                        </button>
+                        <button onclick="usePrompt('Follow-up pending inactive leads')" class="p-3 bg-zinc-900 hover:bg-zinc-850 border border-zinc-800 rounded text-xs text-zinc-300 space-y-1 transition">
+                            <div class="font-medium text-zinc-200">Follow-up Pending Leads</div>
+                            <div class="text-[11px] text-zinc-500">Scan cold leads and dispatch personalized WhatsApp drafts</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="messages-list" class="space-y-4">
+                    <!-- Message items appended dynamically -->
+                </div>
+            </div>
+
+            <!-- Input Box Attachment & Text Bar -->
+            <div class="p-4 bg-zinc-950 border-t border-zinc-800 shrink-0">
+                <div class="max-w-3xl mx-auto bg-zinc-900 border border-zinc-800 rounded-lg p-2.5 space-y-2">
+                    
+                    <!-- File Upload Preview Bar -->
+                    <div id="file-preview-bar" class="hidden flex items-center justify-between px-2.5 py-1 bg-zinc-950 border border-zinc-800 rounded text-xs text-zinc-300">
+                        <span id="attached-filename" class="font-mono text-zinc-400">file.pdf</span>
+                        <button onclick="clearAttachment()" class="text-zinc-500 hover:text-zinc-300">Remove</button>
+                    </div>
+
+                    <textarea id="chat-input" rows="2" placeholder="Send prompt or message lead... (e.g. Find SEO clients in Chennai)" 
+                        class="w-full bg-transparent border-0 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none resize-none font-sans"></textarea>
+                    
+                    <div class="flex items-center justify-between pt-1 border-t border-zinc-800/60 text-xs">
+                        <div class="flex items-center space-x-2">
+                            <label class="cursor-pointer px-2 py-1 bg-zinc-800 hover:bg-zinc-750 text-zinc-400 hover:text-zinc-200 border border-zinc-700/60 rounded text-[11px] font-mono">
+                                Attach File
+                                <input type="file" id="file-upload-input" onchange="handleFileSelect(event)" class="hidden" accept=".pdf,.doc,.docx,.txt,image/*" />
+                            </label>
+                            <span class="text-[11px] text-zinc-500 font-mono">Supports Text, Image, PDF</span>
+                        </div>
+                        <button onclick="sendMessage()" class="px-4 py-1.5 bg-zinc-100 hover:bg-white text-zinc-950 font-semibold rounded text-xs transition">Send</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- RIGHT PANEL: CRM INFORMATION PANEL -->
+        <aside class="w-80 border-l border-zinc-800 bg-zinc-900 flex flex-col shrink-0">
+            <div class="p-3 border-b border-zinc-800 text-xs font-semibold text-zinc-200 flex justify-between items-center">
+                <span>CRM Lead Information</span>
+                <span id="crm-panel-score-badge" class="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 font-mono text-zinc-300 text-[11px]">Score: --</span>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-5 text-xs text-zinc-300">
+                <!-- Company Header Details -->
+                <div class="space-y-1.5">
+                    <div id="crm-company-name" class="text-sm font-bold text-zinc-100">No Company Selected</div>
+                    <div id="crm-company-industry" class="text-zinc-400 font-mono text-[11px]">Select a lead from the sidebar</div>
+                </div>
+
+                <!-- Stage Selector -->
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-mono uppercase text-zinc-500 tracking-wider">Current Lead Stage</label>
+                    <select id="crm-stage-select" onchange="changeCompanyStage(this.value)" class="w-full bg-zinc-950 border border-zinc-800 text-zinc-200 rounded p-2 text-xs focus:outline-none focus:border-zinc-600">
+                        <option value="New">New</option>
+                        <option value="Contacted">Contacted</option>
+                        <option value="Interested">Interested</option>
+                        <option value="Meeting Scheduled">Meeting Scheduled</option>
+                        <option value="Proposal Sent">Proposal Sent</option>
+                        <option value="Won">Won</option>
+                        <option value="Lost">Lost</option>
+                    </select>
+                </div>
+
+                <!-- Contact & Metadata -->
+                <div class="space-y-2.5 pt-2 border-t border-zinc-800">
+                    <div class="flex justify-between">
+                        <span class="text-zinc-500">Website:</span>
+                        <a id="crm-company-website" href="#" target="_blank" class="text-zinc-300 hover:underline font-mono truncate max-w-[170px]">-</a>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-zinc-500">Email:</span>
+                        <span id="crm-company-email" class="font-mono text-zinc-300 truncate max-w-[170px]">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-zinc-500">Phone:</span>
+                        <span id="crm-company-phone" class="font-mono text-zinc-300">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-zinc-500">Decision Maker:</span>
+                        <span id="crm-company-dm" class="text-zinc-300">-</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-zinc-500">Assigned Agent:</span>
+                        <span id="crm-company-assigned" class="text-zinc-400 font-mono text-[11px]">AI Agent</span>
+                    </div>
+                </div>
+
+                <!-- Recommended Digital Marketing Services -->
+                <div class="space-y-2 pt-2 border-t border-zinc-800">
+                    <div class="text-[10px] font-mono uppercase text-zinc-500 tracking-wider">Service Recommendations</div>
+                    <div id="crm-services-container" class="flex flex-wrap gap-1">
+                        <span class="px-2 py-0.5 bg-zinc-950 border border-zinc-800 rounded text-[11px] text-zinc-400 font-mono">SEO</span>
+                        <span class="px-2 py-0.5 bg-zinc-950 border border-zinc-800 rounded text-[11px] text-zinc-400 font-mono">Web Development</span>
+                        <span class="px-2 py-0.5 bg-zinc-950 border border-zinc-800 rounded text-[11px] text-zinc-400 font-mono">Shopify</span>
+                    </div>
+                </div>
+
+                <!-- Recent Activity Feed -->
+                <div class="space-y-2 pt-2 border-t border-zinc-800">
+                    <div class="text-[10px] font-mono uppercase text-zinc-500 tracking-wider">Activity Log Timeline</div>
+                    <div id="crm-activity-feed" class="space-y-2 font-mono text-[11px] text-zinc-400">
+                        <div class="text-zinc-600">No activity logged yet.</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- CRM TABLE VIEW -->
+    <div id="view-crm" class="flex-1 flex-col p-6 space-y-4 bg-zinc-950 overflow-y-auto hidden">
+        <div class="flex justify-between items-center">
+            <div>
+                <h2 class="text-lg font-bold text-zinc-100">CRM Lead Records</h2>
+                <p class="text-xs text-zinc-400">Manage target companies, filter lead scores, and export CRM data</p>
+            </div>
+            <div class="flex items-center space-x-2 text-xs">
+                <a href="/api/companies/export/csv" class="px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 rounded font-medium">Export CSV</a>
+            </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="border border-zinc-800 rounded-lg bg-zinc-900 overflow-hidden">
+            <table class="w-full text-left text-xs text-zinc-300">
+                <thead class="bg-zinc-950 border-b border-zinc-800 font-mono text-[11px] text-zinc-500">
+                    <tr>
+                        <th class="p-3">Company Name</th>
+                        <th class="p-3">Industry</th>
+                        <th class="p-3">Phone</th>
+                        <th class="p-3">Email</th>
+                        <th class="p-3">Decision Maker</th>
+                        <th class="p-3">Lead Score</th>
+                        <th class="p-3">Current Stage</th>
+                        <th class="p-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="crm-table-body" class="divide-y divide-zinc-800/60">
+                    <!-- Dynamic rows -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- WHATSAPP WEBHOOK SIMULATOR MODAL / DRAWER -->
+    <div id="whatsapp-simulator-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-4 text-xs text-zinc-200 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                <div class="flex items-center space-x-2">
+                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                    <span class="font-bold text-sm text-zinc-100">WhatsApp Webhook Simulator</span>
+                </div>
+                <button onclick="closeWhatsAppSimulator()" class="text-zinc-500 hover:text-zinc-300">Close</button>
+            </div>
+            
+            <p class="text-zinc-400">Simulate incoming customer WhatsApp messages to test LLM responses, service recommendation, and CRM lead stage auto-updates.</p>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[10px] font-mono uppercase text-zinc-500 mb-1">Company / Customer Name</label>
+                    <input type="text" id="sim-company-name" placeholder="Apex Marketing" class="w-full p-2 bg-zinc-950 border border-zinc-800 rounded text-xs text-zinc-100 font-sans" />
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono uppercase text-zinc-500 mb-1">Customer Phone Number</label>
+                    <input type="text" id="sim-phone" value="+91 98765 43210" class="w-full p-2 bg-zinc-950 border border-zinc-800 rounded text-xs text-zinc-100 font-mono" />
+                </div>
+                <div>
+                    <label class="block text-[10px] font-mono uppercase text-zinc-500 mb-1">Simulated Incoming WhatsApp Message</label>
+                    <textarea id="sim-message" rows="3" placeholder="Hi, we need SEO and web development for our Shopify store." class="w-full p-2 bg-zinc-950 border border-zinc-800 rounded text-xs text-zinc-100 font-sans"></textarea>
+                </div>
+            </div>
+
+            <div class="pt-2 flex justify-end space-x-2">
+                <button onclick="closeWhatsAppSimulator()" class="px-3 py-1.5 bg-zinc-800 text-zinc-300 rounded hover:bg-zinc-750">Cancel</button>
+                <button onclick="submitWhatsAppSimulation()" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 font-semibold text-white rounded transition">Send Simulated Webhook</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentCompanies = [];
+        let activeCompanyId = null;
+        let attachedFile = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadCompanies();
+            loadCRMMetrics();
+        });
+
+        async function loadCompanies() {
+            try {
+                const res = await fetch("/api/companies");
+                currentCompanies = await res.json();
+                renderSidebar();
+                renderCRMTable();
+                if (currentCompanies.length > 0 && !activeCompanyId) {
+                    selectCompany(currentCompanies[0].id);
+                }
+            } catch (err) {
+                console.error("Failed to load companies:", err);
+            }
+        }
+
+        async function loadCRMMetrics() {
+            try {
+                const res = await fetch("/api/crm/metrics");
+                const data = await res.json();
+                document.getElementById("stat-total-leads").innerText = data.total_leads;
+                document.getElementById("stat-avg-score").innerText = `${data.average_lead_score}/100`;
+            } catch (err) {
+                console.error("Failed to load metrics:", err);
+            }
+        }
+
+        function renderSidebar() {
+            const pinnedList = document.getElementById("pinned-companies-list");
+            const recentList = document.getElementById("recent-companies-list");
+            pinnedList.innerHTML = "";
+            recentList.innerHTML = "";
+
+            currentCompanies.forEach(c => {
+                const item = document.createElement("button");
+                item.onclick = () => selectCompany(c.id);
+                item.className = `w-full text-left px-2.5 py-1.5 rounded text-xs transition flex justify-between items-center ${activeCompanyId === c.id ? 'bg-zinc-800 text-zinc-100 font-medium' : 'text-zinc-400 hover:bg-zinc-850 hover:text-zinc-200'}`;
+                item.innerHTML = `
+                    <span class="truncate">${c.name}</span>
+                    <span class="font-mono text-[10px] text-zinc-500">${c.current_stage}</span>
+                `;
+                recentList.appendChild(item);
+            });
+        }
+
+        async function selectCompany(companyId) {
+            activeCompanyId = companyId;
+            renderSidebar();
+
+            try {
+                const res = await fetch(`/api/companies/${companyId}`);
+                const data = await res.json();
+
+                document.getElementById("crm-company-name").innerText = data.name;
+                document.getElementById("crm-company-industry").innerText = data.industry || "General Industry";
+                document.getElementById("crm-stage-select").value = data.current_stage || "New";
+                document.getElementById("crm-company-website").innerText = data.website || "-";
+                document.getElementById("crm-company-website").href = data.website || "#";
+                document.getElementById("crm-company-email").innerText = data.email || "-";
+                document.getElementById("crm-company-phone").innerText = data.phone || "-";
+                document.getElementById("crm-company-dm").innerText = data.decision_maker || "-";
+                document.getElementById("crm-panel-score-badge").innerText = `Score: ${data.lead_score}/100`;
+
+                // Render activity feed
+                const feed = document.getElementById("crm-activity-feed");
+                feed.innerHTML = "";
+                if (data.activities && data.activities.length > 0) {
+                    data.activities.slice(0, 5).forEach(act => {
+                        const item = document.createElement("div");
+                        item.className = "p-2 bg-zinc-950 border border-zinc-850 rounded space-y-0.5";
+                        item.innerHTML = `
+                            <div class="text-zinc-300 font-semibold">${act.activity_type}</div>
+                            <div class="text-zinc-500">${act.description}</div>
+                        `;
+                        feed.appendChild(item);
+                    });
+                } else {
+                    feed.innerHTML = `<div class="text-zinc-600">No activity logged yet.</div>`;
+                }
+
+                // Render Chat Messages
+                const messagesList = document.getElementById("messages-list");
+                const welcomeScreen = document.getElementById("welcome-screen");
+                welcomeScreen.classList.add("hidden");
+                messagesList.innerHTML = "";
+
+                if (data.messages && data.messages.length > 0) {
+                    data.messages.forEach(msg => appendMessageUI(msg.sender, msg.content));
+                } else {
+                    appendMessageUI("assistant", `Selected ${data.name}. You can send WhatsApp messages or execute discovery pipeline.`);
+                }
+
+            } catch (err) {
+                console.error("Failed to load company details:", err);
+            }
+        }
+
+        async function changeCompanyStage(newStage) {
+            if (!activeCompanyId) return;
+            try {
+                await fetch(`/api/companies/${activeCompanyId}/stage?stage=${encodeURIComponent(newStage)}`, { method: "PATCH" });
+                loadCompanies();
+            } catch (err) {
+                console.error("Stage update failed:", err);
+            }
+        }
+
+        function appendMessageUI(sender, text) {
+            const list = document.getElementById("messages-list");
+            const div = document.createElement("div");
+            const isUser = sender === "user" || sender === "customer";
+            
+            div.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+            div.innerHTML = `
+                <div class="max-w-xl p-3.5 rounded-lg text-xs ${isUser ? 'bg-zinc-800 text-zinc-100 border border-zinc-700' : 'bg-zinc-900 text-zinc-200 border border-zinc-800'} space-y-1">
+                    <div class="text-[10px] font-mono uppercase text-zinc-500">${sender}</div>
+                    <div class="whitespace-pre-wrap leading-relaxed">${text}</div>
+                </div>
+            `;
+            list.appendChild(div);
+            document.getElementById("messages-container").scrollTop = document.getElementById("messages-container").scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById("chat-input");
+            const text = input.value.trim();
+            if (!text) return;
+
+            document.getElementById("welcome-screen").classList.add("hidden");
+            appendMessageUI("user", text);
+            input.value = "";
+
+            if (text.toLowerCase().startsWith("find") || text.toLowerCase().startsWith("search")) {
+                // Trigger Lead Discovery Pipeline
+                appendMessageUI("assistant", "Searching target companies & extracting decision makers...");
+                try {
+                    const res = await fetch("/api/discovery/pipeline", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ query: text })
+                    });
+                    const data = await res.json();
+                    const state = data.final_state;
+                    appendMessageUI("assistant", `Discovered & Ingested Target: ${state.company_name}\n\nWhatsApp Agent Reply: ${state.llm_reply}`);
+                    loadCompanies();
+                } catch (err) {
+                    appendMessageUI("assistant", "Failed to run lead discovery pipeline.");
+                }
+            } else if (activeCompanyId) {
+                // Send WhatsApp message to active lead
+                const activeCompany = currentCompanies.find(c => c.id === activeCompanyId);
+                const phone = activeCompany ? activeCompany.phone : "+91 98765 43210";
+                
+                try {
+                    const res = await fetch("/api/whatsapp/simulate", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            phone: phone,
+                            company_name: activeCompany ? activeCompany.name : "Lead",
+                            message: text
+                        })
+                    });
+                    const data = await res.json();
+                    appendMessageUI("assistant", data.result.reply);
+                    selectCompany(activeCompanyId);
+                } catch (err) {
+                    appendMessageUI("assistant", "WhatsApp message dispatch failed.");
+                }
+            }
+        }
+
+        function usePrompt(promptText) {
+            document.getElementById("chat-input").value = promptText;
+            sendMessage();
+        }
+
+        function handleFileSelect(e) {
+            if (e.target.files.length > 0) {
+                attachedFile = e.target.files[0];
+                document.getElementById("attached-filename").innerText = attachedFile.name;
+                document.getElementById("file-preview-bar").classList.remove("hidden");
+            }
+        }
+
+        function clearAttachment() {
+            attachedFile = null;
+            document.getElementById("file-preview-bar").classList.add("hidden");
+            document.getElementById("file-upload-input").value = "";
+        }
+
+        function openWhatsAppSimulator() {
+            document.getElementById("whatsapp-simulator-modal").classList.remove("hidden");
+        }
+
+        function closeWhatsAppSimulator() {
+            document.getElementById("whatsapp-simulator-modal").classList.add("hidden");
+        }
+
+        async function submitWhatsAppSimulation() {
+            const name = document.getElementById("sim-company-name").value || "Apex Marketing";
+            const phone = document.getElementById("sim-phone").value || "+91 98765 43210";
+            const msg = document.getElementById("sim-message").value || "Hi, we need SEO and web development for our Shopify store.";
+
+            closeWhatsAppSimulator();
+            document.getElementById("welcome-screen").classList.add("hidden");
+            appendMessageUI("customer", `[Simulated WhatsApp] ${msg}`);
+
+            try {
+                const res = await fetch("/api/whatsapp/simulate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ phone: phone, company_name: name, message: msg })
+                });
+                const data = await res.json();
+                appendMessageUI("assistant", data.result.reply);
+                loadCompanies();
+            } catch (err) {
+                console.error("Simulation failed:", err);
+            }
+        }
+
+        async function triggerFollowupScan() {
+            appendMessageUI("assistant", "Scanning inactive leads for automated follow-ups...");
+            try {
+                const res = await fetch("/api/followups/scan", { method: "POST" });
+                const data = await res.json();
+                appendMessageUI("assistant", data.summary);
+            } catch (err) {
+                console.error("Follow-up scan failed:", err);
+            }
+        }
+
+        function switchView(viewName) {
+            document.getElementById("view-chat").classList.toggle("hidden", viewName !== "chat");
+            document.getElementById("view-crm").classList.toggle("hidden", viewName !== "crm");
+        }
+
+        function renderCRMTable() {
+            const tbody = document.getElementById("crm-table-body");
+            tbody.innerHTML = "";
+            currentCompanies.forEach(c => {
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-zinc-850/50 transition";
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold text-zinc-100">${c.name}</td>
+                    <td class="p-3 text-zinc-400 font-mono text-[11px]">${c.industry || 'General'}</td>
+                    <td class="p-3 font-mono">${c.phone || '-'}</td>
+                    <td class="p-3 font-mono text-zinc-400">${c.email || '-'}</td>
+                    <td class="p-3">${c.decision_maker || '-'}</td>
+                    <td class="p-3 font-mono text-zinc-200">${c.lead_score}/100</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 font-mono text-[11px] text-zinc-300">${c.current_stage}</span></td>
+                    <td class="p-3 text-right"><button onclick="selectCompany(${c.id}); switchView('chat');" class="text-zinc-400 hover:text-zinc-100 font-mono text-[11px]">Open Chat</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function startNewChat() {
+            document.getElementById("welcome-screen").classList.remove("hidden");
+            document.getElementById("messages-list").innerHTML = "";
+        }
+    </script>
+</body>
+</html>
